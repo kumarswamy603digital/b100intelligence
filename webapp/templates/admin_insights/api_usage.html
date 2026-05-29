@@ -1,0 +1,48 @@
+{% extends "admin_insights/base_admin.html" %}
+{% block title %}API Usage{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold text-gray-900 mb-6">API Usage Analytics</h1>
+
+<!-- Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Total Calls (30d)</p>
+        <p class="text-3xl font-bold text-blue-600">{{ total_calls }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Avg Response Time</p>
+        <p class="text-3xl font-bold text-green-600">{% if avg_response_ms %}{{ avg_response_ms|floatformat:0 }}ms{% else %}-{% endif %}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Active Endpoints</p>
+        <p class="text-3xl font-bold text-purple-600">{{ endpoint_breakdown|length }}</p>
+    </div>
+</div>
+
+<!-- Endpoint Breakdown -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">Top Endpoints</h3>
+        {% for ep in endpoint_breakdown %}
+        <div class="flex justify-between items-center py-2 border-b">
+            <span class="text-sm text-gray-700 truncate">{{ ep.endpoint }}</span>
+            <span class="text-sm font-medium text-gray-900">{{ ep.count }}</span>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 text-sm">No API usage data yet.</p>
+        {% endfor %}
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">Top Partners</h3>
+        {% for p in partner_breakdown %}
+        <div class="flex justify-between items-center py-2 border-b">
+            <span class="text-sm text-gray-700">{{ p.partner__name|default:"Unknown" }}</span>
+            <span class="text-sm font-medium text-gray-900">{{ p.count }}</span>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 text-sm">No partner usage data yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

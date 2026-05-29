@@ -1,0 +1,271 @@
+{% extends "base/layout.html" %}
+
+{% block title %}{{ company.symbol }} - {{ company.company_name }}{% endblock %}
+
+{% block content %}
+<!-- Company Header -->
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+    <div class="flex justify-between items-start">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">{{ company.symbol }}</h1>
+            <p class="text-lg text-gray-600 mt-1">{{ company.company_name|default:"" }}</p>
+            <div class="flex items-center gap-3 mt-3">
+                <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded text-sm">{{ company.sector }}</span>
+                {% if company.website %}
+                <a href="{{ company.website }}" target="_blank" class="text-blue-600 hover:underline text-sm">Website</a>
+                {% endif %}
+                {% if company.nse_url %}
+                <a href="{{ company.nse_url }}" target="_blank" class="text-blue-600 hover:underline text-sm">NSE</a>
+                {% endif %}
+                {% if company.bse_url %}
+                <a href="{{ company.bse_url }}" target="_blank" class="text-blue-600 hover:underline text-sm">BSE</a>
+                {% endif %}
+            </div>
+        </div>
+        <!-- Health Score Gauge -->
+        {% if latest_score %}
+        <div class="text-center">
+            <div class="relative w-32 h-32">
+                <canvas id="healthGauge"></canvas>
+            </div>
+            <span class="inline-block mt-2 px-3 py-1 rounded font-bold text-sm health-{{ latest_score.health_label|lower }}">
+                {{ latest_score.health_label }}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if company.about_company %}
+    <p class="mt-4 text-gray-600 text-sm">{{ company.about_company|truncatechars:300 }}</p>
+    {% endif %}
+</div>
+
+<!-- Key Metrics Row -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-sm text-gray-500">ROE</p>
+        <p class="text-xl font-bold text-gray-900">{{ company.roe|default:"-" }}%</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-sm text-gray-500">ROCE</p>
+        <p class="text-xl font-bold text-gray-900">{{ company.roce|default:"-" }}%</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-sm text-gray-500">Book Value</p>
+        <p class="text-xl font-bold text-gray-900">{{ company.book_value|default:"-" }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-sm text-gray-500">Face Value</p>
+        <p class="text-xl font-bold text-gray-900">{{ company.face_value|default:"-" }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-sm text-gray-500">Stock P/E</p>
+        <p class="text-xl font-bold text-gray-900">{{ company.stock_pe|default:"-" }}</p>
+    </div>
+</div>
+
+<!-- Pros and Cons -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-green-700 mb-4 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            Strengths
+        </h3>
+        <ul class="space-y-2">
+            {% for pro in pros %}
+            <li class="text-sm text-gray-700 flex items-start">
+                <span class="text-green-500 mr-2 mt-0.5">+</span>
+                {{ pro.text }}
+            </li>
+            {% empty %}
+            <li class="text-sm text-gray-400">No strengths data available</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-red-700 mb-4 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            Weaknesses
+        </h3>
+        <ul class="space-y-2">
+            {% for con in cons %}
+            <li class="text-sm text-gray-700 flex items-start">
+                <span class="text-red-500 mr-2 mt-0.5">-</span>
+                {{ con.text }}
+            </li>
+            {% empty %}
+            <li class="text-sm text-gray-400">No weaknesses data available</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">Revenue & Profit Trend</h3>
+        <canvas id="revenueProfitChart" height="250"></canvas>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">Balance Sheet Composition</h3>
+        <canvas id="balanceSheetChart" height="250"></canvas>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">Cash Flow Analysis</h3>
+        <canvas id="cashFlowChart" height="250"></canvas>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="font-bold text-gray-900 mb-4">EPS & Dividend History</h3>
+        <canvas id="epsDividendChart" height="250"></canvas>
+    </div>
+</div>
+
+<!-- CAGR Analysis -->
+{% if analysis %}
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+    <h3 class="font-bold text-gray-900 mb-4">Growth Analysis (CAGR)</h3>
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead>
+                <tr class="border-b">
+                    <th class="text-left py-2 px-3">Metric</th>
+                    <th class="text-right py-2 px-3">Period</th>
+                    <th class="text-right py-2 px-3">Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for metric in analysis %}
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="py-2 px-3">{{ metric.metric_name }}</td>
+                    <td class="text-right py-2 px-3">{{ metric.period_label }}</td>
+                    <td class="text-right py-2 px-3 font-medium {% if metric.value_pct >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        {{ metric.value_pct }}%
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script>
+const symbol = '{{ company.symbol }}';
+
+// Fetch chart data from API
+async function loadCharts() {
+    try {
+        const resp = await fetch(`/api/v1/companies/${symbol}/charts/`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        
+        // Revenue & Profit Chart
+        if (data.revenue_profit) {
+            new Chart(document.getElementById('revenueProfitChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.revenue_profit.labels,
+                    datasets: [
+                        { label: 'Revenue', data: data.revenue_profit.sales, backgroundColor: '#3b82f6' },
+                        { label: 'Net Profit', data: data.revenue_profit.net_profit, backgroundColor: '#10b981' }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
+        }
+
+        // Balance Sheet Chart
+        if (data.balance_sheet) {
+            new Chart(document.getElementById('balanceSheetChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.balance_sheet.labels,
+                    datasets: [
+                        { label: 'Equity + Reserves', data: data.balance_sheet.equity, backgroundColor: '#10b981', stack: 'stack' },
+                        { label: 'Borrowings', data: data.balance_sheet.borrowings, backgroundColor: '#ef4444', stack: 'stack' },
+                        { label: 'Other Liabilities', data: data.balance_sheet.other, backgroundColor: '#f59e0b', stack: 'stack' }
+                    ]
+                },
+                options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } } }
+            });
+        }
+
+        // Cash Flow Chart
+        if (data.cash_flow) {
+            new Chart(document.getElementById('cashFlowChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.cash_flow.labels,
+                    datasets: [
+                        { label: 'Operating', data: data.cash_flow.operating, backgroundColor: '#10b981' },
+                        { label: 'Investing', data: data.cash_flow.investing, backgroundColor: '#f59e0b' },
+                        { label: 'Financing', data: data.cash_flow.financing, backgroundColor: '#6366f1' }
+                    ]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        // EPS & Dividend Chart
+        if (data.eps_dividend) {
+            new Chart(document.getElementById('epsDividendChart'), {
+                type: 'line',
+                data: {
+                    labels: data.eps_dividend.labels,
+                    datasets: [
+                        { label: 'EPS', data: data.eps_dividend.eps, borderColor: '#3b82f6', tension: 0.3 },
+                        { label: 'Dividend %', data: data.eps_dividend.dividend, borderColor: '#10b981', tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true }
+            });
+        }
+    } catch (err) {
+        console.error('Error loading charts:', err);
+    }
+}
+
+// Health Score Gauge
+{% if latest_score %}
+const score = {{ latest_score.overall_score }};
+new Chart(document.getElementById('healthGauge'), {
+    type: 'doughnut',
+    data: {
+        datasets: [{
+            data: [score, 100 - score],
+            backgroundColor: [
+                score >= 85 ? '#28a745' : score >= 70 ? '#17a2b8' : score >= 50 ? '#ffc107' : score >= 35 ? '#fd7e14' : '#dc3545',
+                '#e9ecef'
+            ],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        cutout: '75%',
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+        }
+    },
+    plugins: [{
+        id: 'centerText',
+        afterDraw(chart) {
+            const { ctx, width, height } = chart;
+            ctx.save();
+            ctx.font = 'bold 24px sans-serif';
+            ctx.fillStyle = '#1f2937';
+            ctx.textAlign = 'center';
+            ctx.fillText(score.toFixed(0), width / 2, height / 2 + 8);
+            ctx.restore();
+        }
+    }]
+});
+{% endif %}
+
+loadCharts();
+</script>
+{% endblock %}

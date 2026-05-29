@@ -1,0 +1,48 @@
+{% extends "admin_insights/base_admin.html" %}
+{% block title %}API Management{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold text-gray-900 mb-6">API Partner Management</h1>
+
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Partner</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tier</th>
+                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Active Keys</th>
+                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Monthly Usage</th>
+                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            {% for partner in partners %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3">
+                    <span class="font-medium">{{ partner.name }}</span>
+                    <br><span class="text-xs text-gray-500">{{ partner.email }}</span>
+                </td>
+                <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded {% if partner.tier == 'ENTERPRISE' %}bg-purple-100 text-purple-800{% elif partner.tier == 'PRO' %}bg-blue-100 text-blue-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ partner.tier }}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-center">{{ partner.key_count }}</td>
+                <td class="px-4 py-3 text-center">{{ partner.monthly_usage }}</td>
+                <td class="px-4 py-3 text-center">
+                    {% if partner.is_active %}
+                    <span class="px-2 py-1 text-xs rounded bg-green-100 text-green-800">Active</span>
+                    {% else %}
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-800">Inactive</span>
+                    {% endif %}
+                </td>
+                <td class="px-4 py-3 text-sm text-gray-500">{{ partner.created_at|date:"M d, Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No channel partners registered.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Companies{% endblock %}
+
+{% block content %}
+<div class="flex gap-6">
+    <!-- Sidebar Filters -->
+    <aside class="w-64 flex-shrink-0 hidden lg:block">
+        <div class="bg-white rounded-lg shadow p-4 sticky top-4">
+            <h3 class="font-bold text-gray-900 mb-4">Filters</h3>
+            
+            <!-- Sector Filter -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Sector</label>
+                <select id="sector-filter" onchange="applyFilters()" 
+                        class="w-full border-gray-300 rounded-md text-sm">
+                    <option value="">All Sectors</option>
+                    {% for sector in all_sectors %}
+                    <option value="{{ sector }}" {% if sector == current_sector %}selected{% endif %}>
+                        {{ sector }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Health Label Filter -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Health</label>
+                <div class="space-y-1">
+                    {% for label in "EXCELLENT,GOOD,AVERAGE,WEAK,POOR"|make_list %}
+                    {% endfor %}
+                    <button onclick="filterHealth('EXCELLENT')" class="w-full text-left px-2 py-1 text-xs rounded health-excellent {% if current_health != 'EXCELLENT' %}opacity-50{% endif %}">Excellent</button>
+                    <button onclick="filterHealth('GOOD')" class="w-full text-left px-2 py-1 text-xs rounded health-good {% if current_health != 'GOOD' %}opacity-50{% endif %}">Good</button>
+                    <button onclick="filterHealth('AVERAGE')" class="w-full text-left px-2 py-1 text-xs rounded health-average {% if current_health != 'AVERAGE' %}opacity-50{% endif %}">Average</button>
+                    <button onclick="filterHealth('WEAK')" class="w-full text-left px-2 py-1 text-xs rounded health-weak {% if current_health != 'WEAK' %}opacity-50{% endif %}">Weak</button>
+                    <button onclick="filterHealth('POOR')" class="w-full text-left px-2 py-1 text-xs rounded health-poor {% if current_health != 'POOR' %}opacity-50{% endif %}">Poor</button>
+                </div>
+            </div>
+
+            <a href="{% url 'companies:company_list' %}" class="text-sm text-blue-600 hover:underline">Clear all filters</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">
+                Nifty 100 Companies
+                {% if current_sector %}<span class="text-blue-600">- {{ current_sector }}</span>{% endif %}
+            </h1>
+            <span class="text-sm text-gray-500">{{ page_obj.paginator.count }} companies</span>
+        </div>
+
+        <!-- Company Table -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Company</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sector</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">ROE %</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">ROCE %</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Health</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for company in page_obj %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3">
+                            <a href="{% url 'companies:company_detail' company.symbol %}" class="hover:text-blue-600">
+                                <span class="font-medium text-gray-900">{{ company.symbol }}</span>
+                                <br><span class="text-sm text-gray-500">{{ company.company_name|default:""|truncatechars:30 }}</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ company.sector }}</td>
+                        <td class="px-4 py-3 text-right text-sm">{{ company.roe|default:"-" }}</td>
+                        <td class="px-4 py-3 text-right text-sm">{{ company.roce|default:"-" }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="inline-block px-2 py-1 text-xs rounded font-medium health-{{ company.health_label|lower }}">
+                                {{ company.health_label }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">No companies found matching your criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="flex justify-center mt-6 space-x-2">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&sector={{ current_sector }}&health={{ current_health }}" 
+               class="px-3 py-1 bg-white border rounded text-sm hover:bg-gray-50">Previous</a>
+            {% endif %}
+            <span class="px-3 py-1 text-sm text-gray-600">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&sector={{ current_sector }}&health={{ current_health }}" 
+               class="px-3 py-1 bg-white border rounded text-sm hover:bg-gray-50">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function applyFilters() {
+    const sector = document.getElementById('sector-filter').value;
+    const params = new URLSearchParams(window.location.search);
+    if (sector) params.set('sector', sector);
+    else params.delete('sector');
+    params.delete('page');
+    window.location.search = params.toString();
+}
+function filterHealth(label) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('health') === label) params.delete('health');
+    else params.set('health', label);
+    params.delete('page');
+    window.location.search = params.toString();
+}
+</script>
+{% endblock %}

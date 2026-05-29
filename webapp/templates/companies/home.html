@@ -1,0 +1,108 @@
+{% extends "base/layout.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section with Search -->
+<div class="text-center py-12">
+    <h1 class="text-4xl font-bold text-gray-900 mb-4">Nifty 100 Financial Intelligence</h1>
+    <p class="text-lg text-gray-600 mb-8">Comprehensive analytics for India's top 100 companies</p>
+    
+    <!-- Search Bar -->
+    <div class="max-w-xl mx-auto">
+        <form action="{% url 'companies:company_list' %}" method="GET" class="flex">
+            <input type="text" name="q" 
+                   placeholder="Search by company name or symbol (e.g. TCS, HDFCBANK)..."
+                   class="flex-1 px-4 py-3 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg">
+            <button type="submit" class="px-6 py-3 bg-blue-600 text-white rounded-r-lg hover:bg-blue-700 font-medium">
+                Search
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
+    <div class="bg-white rounded-lg shadow p-6 text-center">
+        <p class="text-3xl font-bold text-blue-600">{{ total_companies }}</p>
+        <p class="text-sm text-gray-500 mt-1">Companies Tracked</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6 text-center">
+        <p class="text-3xl font-bold text-green-600">{{ sectors|length }}</p>
+        <p class="text-sm text-gray-500 mt-1">Sectors Covered</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6 text-center">
+        <p class="text-3xl font-bold text-purple-600">12+</p>
+        <p class="text-sm text-gray-500 mt-1">Years of Data</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6 text-center">
+        <p class="text-3xl font-bold text-orange-600">6</p>
+        <p class="text-sm text-gray-500 mt-1">ML Score Dimensions</p>
+    </div>
+</div>
+
+<!-- Featured Companies -->
+{% if featured_companies %}
+<section class="mb-12">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Featured Companies</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for company in featured_companies %}
+        <a href="{% url 'companies:company_detail' company.symbol %}" 
+           class="bg-white rounded-lg shadow hover:shadow-md transition-shadow p-6 block">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-900">{{ company.symbol }}</h3>
+                    <p class="text-sm text-gray-500">{{ company.company_name|default:"" }}</p>
+                    <span class="inline-block mt-2 px-2 py-1 text-xs rounded bg-gray-100 text-gray-600">
+                        {{ company.sector }}
+                    </span>
+                </div>
+                {% if company.overall_score %}
+                <div class="text-right">
+                    <span class="text-2xl font-bold {% if company.overall_score >= 85 %}text-green-600{% elif company.overall_score >= 70 %}text-blue-600{% elif company.overall_score >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                        {{ company.overall_score|floatformat:0 }}
+                    </span>
+                    <p class="text-xs text-gray-500">Health Score</p>
+                </div>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Sector Overview -->
+<section class="mb-12">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Sectors</h2>
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {% for sector in sectors %}
+        <a href="{% url 'companies:sector_detail' sector.sector %}" 
+           class="bg-white rounded-lg shadow hover:shadow-md transition-shadow p-4 text-center block">
+            <p class="font-semibold text-gray-800">{{ sector.sector }}</p>
+            <p class="text-sm text-gray-500 mt-1">{{ sector.count }} companies</p>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Latest Insights -->
+{% if latest_insights %}
+<section>
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Latest Insights</h2>
+    <div class="bg-white rounded-lg shadow divide-y">
+        {% for insight in latest_insights %}
+        <div class="p-4 flex items-start">
+            <span class="inline-block px-2 py-1 text-xs rounded mr-3 {% if insight.is_pro %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                {% if insight.is_pro %}PRO{% else %}CON{% endif %}
+            </span>
+            <div>
+                <span class="font-medium text-gray-700">{{ insight.company_id }}:</span>
+                <span class="text-gray-600">{{ insight.text }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

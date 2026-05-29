@@ -1,0 +1,59 @@
+{% extends "admin_insights/base_admin.html" %}
+{% block title %}Webhooks{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Webhook Management</h1>
+
+<!-- Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Active Endpoints</p>
+        <p class="text-3xl font-bold text-blue-600">{{ endpoints|length }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Events (7d)</p>
+        <p class="text-3xl font-bold text-purple-600">{{ total_events_7d }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-sm text-gray-500">Success Rate (7d)</p>
+        <p class="text-3xl font-bold {% if success_rate > 95 %}text-green-600{% elif success_rate > 80 %}text-yellow-600{% else %}text-red-600{% endif %}">{{ success_rate|floatformat:1 }}%</p>
+    </div>
+</div>
+
+<!-- Recent Events -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="px-4 py-3 border-b bg-gray-50">
+        <h3 class="font-medium text-gray-900">Recent Delivery Attempts</h3>
+    </div>
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Status</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Partner</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Event</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">URL</th>
+                <th class="px-4 py-2 text-center text-xs font-medium text-gray-500">Attempts</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Time</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            {% for event in recent_events %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-2">
+                    <span class="px-2 py-1 text-xs rounded {% if event.status == 'SUCCESS' %}bg-green-100 text-green-800{% elif event.status == 'FAILED' %}bg-red-100 text-red-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        {{ event.status }}
+                    </span>
+                </td>
+                <td class="px-4 py-2 text-sm">{{ event.endpoint.partner.name }}</td>
+                <td class="px-4 py-2 text-sm">{{ event.event_type }}</td>
+                <td class="px-4 py-2 text-xs text-gray-500 truncate max-w-[200px]">{{ event.endpoint.url }}</td>
+                <td class="px-4 py-2 text-center text-sm">{{ event.attempts }}</td>
+                <td class="px-4 py-2 text-xs text-gray-500">{{ event.created_at|timesince }} ago</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No webhook events yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
